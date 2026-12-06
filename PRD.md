@@ -304,7 +304,7 @@ Arsitektur kontrak prompt dipisahkan secara tegas menjadi dua rezim untuk menceg
   2. Indikator streaming (`[data-is-streaming="true"]`, `.loading`, `.thinking`) berhenti, **DAN**
   3. Teks pesan stabil (tidak mengalami perubahan panjang) selama minimal 2 kali interval berturut-turut (2.000 ms).
 * **Truncated Response:** Jika terdeteksi tombol "Continue generating" / "Lanjutkan", driver secara otomatis mengklik tombol tersebut hingga jawaban lengkap.
-* **Dynamic Activity-Based Timeout & Stop-Response Guard:** Seluruh driver (`claude`, `chatgpt`, `qwen`, `gemini`) menunggu secara dinamis selama tombol `"Stop response"` / `"Stop"` / `"Hentikan"` masih aktif di area input chat atau teks masih bertambah (`lastActivityAt`), dengan batas pengaman maksimum 1.800.000 ms (30 menit) dan *stall timeout* 180.000 ms saat tidak ada tombol Stop maupun progres teks. Driver dilarang mengembalikan teks parsial sebagai `success: true` saat batas waktu tercapai.
+* **Dynamic Activity-Based Timeout & Stop-Response Guard:** Seluruh driver (`claude`, `chatgpt`, `qwen`, `gemini`) menunggu secara dinamis selama tombol `"Stop response"` / `"Stop"` / `"Hentikan"` masih aktif di area input chat atau teks masih bertambah (`lastActivityAt`), dengan batas pengaman maksimum 1.800.000 ms (30 menit) dan *stall timeout* 180.000 ms saat tidak ada tombol Stop maupun progres teks. Driver dilarang mengembalikan teks parsial sebagai `success: true` saat batas waktu tercapai. Untuk tugas panjang (>3 menit), eksekusi wajib melalui jalur CLI (`node src/cli.js ask --prompt-file ...`) agar terhindar dari batas timeout klien MCP 180 detik.
 
 ### FR-11: Untrusted Output Tagging & XML Escaping
 * Seluruh teks balasan dibungkus dalam tag:
