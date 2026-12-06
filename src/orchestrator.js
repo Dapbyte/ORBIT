@@ -255,9 +255,12 @@ class Orchestrator {
         return { success: false, rateLimited: true, reason: 'rate_limited_on_send', partialText: '' };
       }
 
-      // Berikan timeout lebih longgar untuk model dengan mode thinking (Qwen, ChatGPT, dan Gemini 4 Argon)
-      const timeoutMs = (providerName === 'qwen' || providerName === 'chatgpt' || providerName === 'gemini') ? 420000 : 180000;
-      const waitRes = await driver.waitForResponse(timeoutMs);
+      // Tunggu respons secara dinamis selama tombol Stop response aktif / ada progres (batas pengaman 30 menit)
+      const waitConfig = {
+        maxTimeoutMs: options.maxTimeoutMs || 1800000,
+        stallTimeoutMs: options.stallTimeoutMs || 180000
+      };
+      const waitRes = await driver.waitForResponse(waitConfig);
 
       if (waitRes.rateLimited) {
         return {
