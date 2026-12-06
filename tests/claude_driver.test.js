@@ -137,6 +137,51 @@ async function runTests() {
   await driver.sendMessage('Pertanyaan baru di tab baru', { isInitialTurn: false });
   assert(typedKeys.includes('/caveman'), 'Harus tetap mengetik /caveman saat tab berada di URL /new');
 
+  // Test waitForResponse dinamis: tetap menunggu selama tombol Stop response aktif, baru kembalikan setelah selesai
+  let pollCount = 0;
+  driver.initialCount = 0;
+  driver.detectRateLimit = async () => false;
+  driver.detectGenerationError = async () => ({ hasError: false });
+  driver.extractResponse = async () => 'Jawaban lengkap setelah Stop response hilang';
+  mockPage.evaluate = async (fn) => {
+    const fnStr = fn.toString();
+    if (fnStr.includes('stopSelectors')) {
+      pollCount++;
+      // 2 poll pertama masih generating (Stop response aktif), setelah itu selesai
+      return {
+        isGenerating: pollCount <= 2,
+        text: pollCount <= 2 ? 'Sebagian...' : 'Jawaban lengkap setelah Stop response hilang'
+      };
+    }
+    if (fnStr.includes('document.querySelectorAll')) {
+      return 1;
+    }
+    return false;
+  };
+  const dynRes = await driver.waitForResponse({ maxTimeoutMs: 15000, stallTimeoutMs: 10000 });
+  assert.strictEqual(dynRes.success, true, 'waitForResponse harus berhasil setelah Stop response hilang');
+  assert(pollCount >= 6, 'waitForResponse harus menunggu selama isGenerating true + stability window');
+
+  // Test waitForResponse timeout: tidak boleh mengembalikan teks parsial sebagai success: true
+  driver.extractResponse = async () => 'Teks parsial terpotong';
+  mockPage.evaluate = async (fn) => {
+    const fnStr = fn.toString();
+    if (fnStr.includes('stopSelectors')) {
+      return { isGenerating: true, text: 'Teks parsial terpotong' };
+    }
+    if (fnStr.includes('document.querySelectorAll')) {
+      return 1;
+    }
+    return false;
+  };
+  let timedOut = false;
+  try {
+    await driver.waitForResponse({ maxTimeoutMs: 1500, stallTimeoutMs: 1500 });
+  } catch (err) {
+    timedOut = err.message.includes('Batas waktu');
+  }
+  assert.strictEqual(timedOut, true, 'waitForResponse harus melempar error jika batas maksimum tercapai saat masih generating');
+
   console.log('✅ Unit test claude_driver.test.js: BERHASIL (100% Passed)!');
 }
 
