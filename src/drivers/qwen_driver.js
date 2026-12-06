@@ -234,17 +234,18 @@ class QwenDriver extends BaseDriver {
   }
 
   /**
-   * Tunggu jawaban Qwen.
-   * Default timeout 420.000 ms (7 menit) khusus untuk mode Deep Reasoning / Thinking.
+   * Tunggu jawaban Qwen secara dinamis berbasis indikator Stop response & aktivitas.
    */
-  async waitForResponse(timeoutMs = 420000) {
+  async waitForResponse(timeoutOrOptions = {}) {
     const page = await this.getPage();
+    const { maxTimeoutMs, stallTimeoutMs } = this.resolveWaitConfig(timeoutOrOptions);
     const startTime = Date.now();
+    let lastActivityAt = startTime;
     let hasStarted = false;
     let lastText = '';
     let stableCount = 0;
 
-    while (Date.now() - startTime < timeoutMs) {
+    while (Date.now() - startTime < maxTimeoutMs) {
       await new Promise(r => setTimeout(r, 1000));
 
       const isLimited = await this.detectRateLimit();
@@ -265,6 +266,18 @@ class QwenDriver extends BaseDriver {
           if (btn && btn.offsetParent !== null) {
             isGenerating = true;
             break;
+          }
+        }
+
+        if (!isGenerating) {
+          const btns = Array.from(document.querySelectorAll('button, [role="button"]'));
+          for (const btn of btns) {
+            if (btn.offsetParent === null) continue;
+            const label = `${btn.getAttribute('aria-label') || ''} ${btn.getAttribute('title') || ''} ${btn.innerText || ''}`.toLowerCase();
+            if (/stop\s*response|stop\s*generating|hentikan\s*respons/.test(label)) {
+              isGenerating = true;
+              break;
+            }
           }
         }
 
@@ -333,6 +346,10 @@ class QwenDriver extends BaseDriver {
         hasStarted = true;
       }
 
+      if (state.isGenerating || state.isThinking || state.text !== lastText) {
+        lastActivityAt = Date.now();
+      }
+
       // Jika 15 detik belum merespons, cek limit
       if (!hasStarted && Date.now() - startTime > 15000) {
         const limitCheck = await this.detectRateLimit();
@@ -380,16 +397,16 @@ class QwenDriver extends BaseDriver {
           lastText = state.text;
         }
       } else if (hasStarted) {
+        stableCount = 0;
         lastText = state.text;
+      }
+
+      if (!state.isGenerating && !state.isThinking && Date.now() - lastActivityAt >= stallTimeoutMs) {
+        throw new Error(`Batas waktu tunggu tanpa aktivitas (${Math.round(stallTimeoutMs / 1000)} detik) tercapai saat menunggu jawaban dari Qwen`);
       }
     }
 
-    if (hasStarted && lastText && lastText.trim().length > 0) {
-      const finalText = await this.extractResponse();
-      return { success: true, rateLimited: false, text: (finalText || lastText).trim() };
-    }
-
-    throw new Error('Batas waktu (timeout) 7 menit tercapai saat menunggu jawaban dari Qwen Thinking Mode');
+    throw new Error(`Batas waktu maksimum (${Math.round(maxTimeoutMs / 1000)} detik) tercapai saat menunggu jawaban dari Qwen`);
   }
 
   /**
