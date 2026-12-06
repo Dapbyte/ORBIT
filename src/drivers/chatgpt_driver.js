@@ -307,14 +307,16 @@ class ChatGPTDriver extends BaseDriver {
     }
   }
 
-  async waitForResponse(timeoutMs = 420000) {
+  async waitForResponse(timeoutOrOptions = {}) {
     const page = await this.getPage();
+    const { maxTimeoutMs, stallTimeoutMs } = this.resolveWaitConfig(timeoutOrOptions);
     const startTime = Date.now();
+    let lastActivityAt = startTime;
     let hasStarted = false;
     let lastText = '';
     let stableCount = 0;
 
-    while (Date.now() - startTime < timeoutMs) {
+    while (Date.now() - startTime < maxTimeoutMs) {
       await new Promise(r => setTimeout(r, 1000));
 
       const isLimited = await this.detectRateLimit();
@@ -340,6 +342,18 @@ class ChatGPTDriver extends BaseDriver {
           if (isVisible(btn)) {
             isGenerating = true;
             break;
+          }
+        }
+
+        if (!isGenerating) {
+          const btns = Array.from(document.querySelectorAll('button, [role="button"]'));
+          for (const btn of btns) {
+            if (!isVisible(btn)) continue;
+            const label = `${btn.getAttribute('aria-label') || ''} ${btn.getAttribute('title') || ''} ${btn.innerText || ''}`.toLowerCase();
+            if (/stop\s*response|stop\s*generating|hentikan\s*respons/.test(label)) {
+              isGenerating = true;
+              break;
+            }
           }
         }
 
@@ -389,6 +403,10 @@ class ChatGPTDriver extends BaseDriver {
         hasStarted = true;
       }
 
+      if (state.isGenerating || state.isThinking || state.text !== lastText) {
+        lastActivityAt = Date.now();
+      }
+
       if (!hasStarted && Date.now() - startTime > 15000) {
         const limitCheck = await this.detectRateLimit();
         if (limitCheck) return { success: false, rateLimited: true, text: '' };
@@ -418,22 +436,16 @@ class ChatGPTDriver extends BaseDriver {
           lastText = state.text;
         }
       } else if (hasStarted) {
+        stableCount = 0;
         lastText = state.text;
       }
-    }
 
-    if (hasStarted && lastText && lastText.trim().length > 0) {
-      let finalText = await this.extractResponse();
-      const errCheck = await this.detectGenerationError();
-      if (errCheck.hasError || (finalText && finalText.toLowerCase().includes('respons ini tidak dapat dimuat'))) {
-        await page.reload({ waitUntil: 'domcontentloaded' });
-        await new Promise(r => setTimeout(r, 4500));
-        finalText = await this.extractResponse();
+      if (!state.isGenerating && !state.isThinking && Date.now() - lastActivityAt >= stallTimeoutMs) {
+        throw new Error(`Batas waktu tunggu tanpa aktivitas (${Math.round(stallTimeoutMs / 1000)} detik) tercapai saat menunggu jawaban dari ChatGPT`);
       }
-      return { success: true, rateLimited: false, text: (finalText || lastText).trim() };
     }
 
-    throw new Error('Batas waktu (timeout) tercapai saat menunggu jawaban dari ChatGPT');
+    throw new Error(`Batas waktu maksimum (${Math.round(maxTimeoutMs / 1000)} detik) tercapai saat menunggu jawaban dari ChatGPT`);
   }
 
   /**
