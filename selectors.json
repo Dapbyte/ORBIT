@@ -12,9 +12,11 @@
       "button[aria-label*='Kirim']"
     ],
     "stop_button_selectors": [
-      "button[aria-label*='Stop']",
-      "button[aria-label*='Cancel']",
-      "button[aria-label*='Hentikan']"
+      "button[aria-label*='Stop response' i]",
+      "button[aria-label*='Stop' i]",
+      "button[title*='Stop' i]",
+      "button[aria-label*='Cancel' i]",
+      "button[aria-label*='Hentikan' i]"
     ],
     "streaming_selectors": [
       "[data-is-streaming='true']"
@@ -77,9 +79,10 @@
     ],
     "stop_button_selectors": [
       "button[data-testid='stop-button']",
-      "button[data-testid*='stop']",
-      "button[aria-label*='Stop']",
-      "button[aria-label*='Hentikan']"
+      "button[data-testid*='stop' i]",
+      "button[aria-label*='Stop' i]",
+      "button[title*='Stop' i]",
+      "button[aria-label*='Hentikan' i]"
     ],
     "streaming_selectors": [
       "[data-is-streaming='true']",
@@ -139,9 +142,10 @@
     "stop_button_selectors": [
       ".message-input-right-button-stop",
       "div.message-input-right-button-stop",
-      "button[aria-label*='Stop']",
-      "button[aria-label*='Cancel']",
-      "button[aria-label*='Hentikan']",
+      "button[aria-label*='Stop' i]",
+      "button[title*='Stop' i]",
+      "button[aria-label*='Cancel' i]",
+      "button[aria-label*='Hentikan' i]",
       "button.stop-btn"
     ],
     "streaming_selectors": [
@@ -195,8 +199,9 @@
       "button[aria-label*='Send']"
     ],
     "stop_button_selectors": [
-      "button[aria-label*='Hentikan']",
-      "button[aria-label*='Stop']"
+      "button[aria-label*='Hentikan' i]",
+      "button[aria-label*='Stop' i]",
+      "button[title*='Stop' i]"
     ],
     "streaming_selectors": [
       "button[aria-label*='Hentikan']",
