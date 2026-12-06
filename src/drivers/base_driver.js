@@ -113,9 +113,29 @@ class BaseDriver {
   }
 
   /**
-   * Tunggu sampai model selesai menghasilkan jawaban
+   * Normalisasi konfigurasi tunggu dinamis (mendukung angka timeoutMs atau objek opsi)
    */
-  async waitForResponse(timeoutMs = 180000) {
+  resolveWaitConfig(timeoutOrOptions = {}) {
+    const defaultMaxMs = 1800000; // 30 menit batas pengaman maksimum
+    const defaultStallMs = 180000; // 3 menit tanpa aktivitas & tanpa tombol Stop
+
+    if (typeof timeoutOrOptions === 'number' && Number.isFinite(timeoutOrOptions) && timeoutOrOptions > 0) {
+      return {
+        maxTimeoutMs: timeoutOrOptions,
+        stallTimeoutMs: Math.min(defaultStallMs, timeoutOrOptions)
+      };
+    }
+
+    const opts = (timeoutOrOptions && typeof timeoutOrOptions === 'object') ? timeoutOrOptions : {};
+    const maxTimeoutMs = (Number.isFinite(opts.maxTimeoutMs) && opts.maxTimeoutMs > 0) ? opts.maxTimeoutMs : defaultMaxMs;
+    const stallTimeoutMs = (Number.isFinite(opts.stallTimeoutMs) && opts.stallTimeoutMs > 0) ? opts.stallTimeoutMs : defaultStallMs;
+    return { maxTimeoutMs, stallTimeoutMs };
+  }
+
+  /**
+   * Tunggu sampai model selesai menghasilkan jawaban secara dinamis
+   */
+  async waitForResponse(timeoutOrOptions = {}) {
     throw new Error('waitForResponse() must be implemented by driver');
   }
 
