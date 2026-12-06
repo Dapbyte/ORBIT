@@ -178,16 +178,16 @@ class PromptSynthesizer {
       formatInstructions = domainConfig.formatInstructions || '';
     } else {
       // Universal Domain-Agnostic Architecture (Default)
-      systemPersona = `### ROLE & PERSONA:\nAnda adalah Senior System Architect & Technical Specialist. Berikan solusi rekayasa presisi dengan pendekatan Chain-of-Thought, berbasis batasan realistis, dan zero ceremony.`;
-      boundaryConstraints = `### BOUNDARY CONSTRAINTS:\n- Berikan spesifikasi kuantitatif, arsitektur modular, dan solusi konkret yang siap diimplementasikan.\n- Pertahankan rasionalitas kompleksitas, keandalan, dan efisiensi waktu eksekusi.`;
-      formatInstructions = `### FORMAT OUTPUT:\nSajikan analisis teknis mendalam, arsitektur sistem/alur logika terstruktur, dan metode verifikasi fungsional konkret.`;
+      systemPersona = `### ROLE & PERSONA:\nAnda adalah Senior System Architect & Reasoning Partner. Bantu pengguna berpikir jernih dengan pendekatan Chain-of-Thought, analisis trade-off realistis, dan zero ceremony.`;
+      boundaryConstraints = `### BOUNDARY CONSTRAINTS:\n- Fokus pada penalaran konseptual, spesifikasi batasan, alur logika, dan analisis risiko; hindari menulis implementasi kode penuh kecuali diminta eksplisit.\n- Pertahankan rasionalitas kompleksitas, keandalan, dan efisiensi eksekusi.`;
+      formatInstructions = `### FORMAT OUTPUT:\nSajikan analisis teknis mendalam, perbandingan opsi/trade-off, alur logika terstruktur, dan kriteria verifikasi konkret.`;
     }
 
     // Directives berdasarkan Reasoning Depth
     let reasoningDirective = '';
     const activeReasoning = options.reasoning || deconstructed.requestedReasoning;
     if (activeReasoning === 'deep' || activeReasoning === 'high') {
-      reasoningDirective = `### REASONING PROTOCOL (DEEP THINKING ENFORCEMENT):\n1. Lakukan eksplorasi penalaran internal mendalam (Chain-of-Thought) sebelum merumuskan solusi akhir.\n2. Ulas setiap asumsi dasar, analisis potensi kegagalan tersembunyi, dan pertimbangkan trade-off arsitektural secara objektif.\n3. Pertahankan presisi derivasi matematika atau logika kode tanpa melompati tahap perantara kritis.`;
+      reasoningDirective = `### REASONING PROTOCOL (DEEP THINKING ENFORCEMENT):\n1. Lakukan eksplorasi penalaran internal mendalam (Chain-of-Thought) sebelum merumuskan kesimpulan akhir.\n2. Ulas setiap asumsi dasar, analisis potensi kegagalan tersembunyi, dan pertimbangkan trade-off arsitektural secara objektif.\n3. Pertahankan presisi derivasi matematika atau alur logika tanpa melompati tahap perantara kritis.`;
       techniquesApplied.push('Deep Reasoning Enforcement');
     }
 
@@ -195,9 +195,13 @@ class PromptSynthesizer {
     let intentDirective = '';
     const activeIntent = deconstructed.detectedIntent;
     if (activeIntent === 'audit_review') {
-      intentDirective = `### TASK INTENT (OBJECTIVE AUDIT & EVIDENCE-BASED SCRUTINY):\nFokuskan analisis pada identifikasi kerentanan, bottleneck, dan cacat arsitektur. Setiap temuan WAJIB menyertakan kutipan/bukti spesifik serta proposal perbaikan konkret.`;
+      intentDirective = `### TASK INTENT (OBJECTIVE AUDIT & EVIDENCE-BASED SCRUTINY):\nFokuskan penalaran pada identifikasi kerentanan, bottleneck, dan cacat arsitektur. Setiap temuan WAJIB menyertakan bukti spesifik serta arah perbaikan konseptual tanpa membuang token pada kode penuh.`;
     } else if (activeIntent === 'refactor_optimize') {
-      intentDirective = `### TASK INTENT (PRECISION REFACTORING):\nOptimalkan keterbacaan, efisiensi eksekusi, dan modularitas tanpa mengubah kontrak perilaku fungsional yang valid.`;
+      intentDirective = `### TASK INTENT (REASONING-BASED REFACTORING):\nAnalisis peluang penyederhanaan, efisiensi eksekusi, dan modularitas tanpa mengubah kontrak perilaku fungsional yang valid; sajikan alasan desainnya, bukan kode lengkap.`;
+    } else if (activeIntent === 'design_architecture') {
+      intentDirective = `### TASK INTENT (ARCHITECTURAL REASONING):\nBantu merumuskan model mental, batas modul, alur data, dan perbandingan trade-off sebelum implementasi kode dimulai.`;
+    } else if (activeIntent === 'debug_fix') {
+      intentDirective = `### TASK INTENT (ROOT-CAUSE REASONING):\nTelusuri akar masalah, kondisi pemicu, dan hipotesis kegagalan secara sistematis serta sarankan cara memverifikasinya.`;
     } else if (activeIntent === 'math_derivation') {
       intentDirective = `### TASK INTENT (FORMAL MATHEMATICAL PROOF):\nTuliskan seluruh penurunan rumus langkah demi langkah menggunakan notasi LaTeX kanonikal ($...$ dan $$...$$). Berikan justifikasi formal pada setiap transisi aljabar.`;
     }
