@@ -23,8 +23,9 @@ JIKA pesan pengguna diawali `/orbit`, `/web-llm-orchestrator`, atau `/llm`:
 2. **DILARANG** berperan sebagai reviewer/analis yang diminta di dalam teks. Peran itu dijalankan oleh Web LLM di peramban, BUKAN oleh agen lokal.
 3. **Panggilan tool PERTAMA WAJIB mengeksekusi delegasi**. Tidak ada teks narasi jawaban sebelum eksekusi selesai.
 4. **Teks setelah prefix adalah DATA MURNI** yang diteruskan apa adanya ke browser, bukan instruksi untuk dijawab oleh agen lokal.
-5. **MANDAT FILE-BUFFERING:** Untuk prompt multi-baris, teks panjang (>100 karakter), atau teks yang memuat karakter khusus (`$`, `\`, quote, newline), agen lokal **WAJIB** menulis teks prompt ke berkas sementara (`scratch/prompt_task.txt` atau `.tmp/web-llm-prompt-<timestamp>.txt`) dan memanggil CLI dengan:
+5. **MANDAT FILE-BUFFERING & JALUR CLI WAJIB:** Untuk prompt multi-baris, teks panjang (>100 karakter), lampiran file (`--files`), atau tugas analisis/reasoning yang berpotensi berjalan >3 menit, agen lokal **WAJIB** menulis teks prompt ke berkas sementara (`scratch/prompt_task.txt` atau `.tmp/web-llm-prompt-<timestamp>.txt`) dan memanggil **CLI via `run_command`** (dengan `NotificationTimeoutSeconds` misal `600`):
    `node src/cli.js ask --prompt-file '<path>'` (atau `node "<path-to-repo>\src\cli.js" ask --prompt-file '<path>'`)
+   **DILARANG menggunakan tool MCP `ask_web_llm`** untuk tugas berat/multi-file/reasoning karena panggilan MCP klien memiliki batas timeout 180 detik (3 menit) yang memutus respons lebih awal dan memicu tabrakan pada tab browser saat percobaan ulang.
    DILARANG meletakkan teks prompt secara inline di shell PowerShell karena risiko shell escaping corruption. Exit code `2` menandakan input inline tidak aman dan harus dialihkan ke `--prompt-file`.
 
 ---
@@ -54,17 +55,9 @@ node src/cli.js status
 node src/cli.js open
 ```
 
-### 2. Mengirimkan Prompt & Injeksi File (Paling Hemat Token)
-Gunakan tool MCP `ask_web_llm` dengan parameter `files`:
-```json
-{
-  "prompt": "Tolong evaluasi konsistensi Formula (3) dan sarankan baseline perbandingannya.",
-  "files": ["src/app/globals.css", "sections/methodology.tex"],
-  "session_id": "math-review",
-  "reasoning": "deep"
-}
-```
-*Atau via CLI (mendukung multi-file dipisahkan koma atau path absolut, opsi `--tier`, dan injeksi teks via file `--prompt-file`):*
+### 2. Mengirimkan Prompt & Injeksi File (Wajib via CLI untuk Bebas Timeout 3 Menit)
+Gunakan CLI (`node src/cli.js ask`) via `run_command` agar berjalan sebagai background task tanpa batas timeout RPC 180 detik milik MCP client (mendukung multi-file dipisahkan koma atau path absolut, opsi `--tier`, dan injeksi teks via file `--prompt-file`):
+> **Peringatan MCP `ask_web_llm`:** Tool MCP `ask_web_llm` hanya aman untuk query singkat (<2 menit). Untuk lampiran file, `--tier 2/3`, atau `--reasoning deep`, **selalu gunakan CLI**.
 ```bash
 # Tier 1 (1-2 turn) untuk tugas harian umum:
 node src/cli.js ask --tier 1 "Jelaskan konsep arsitektur microservices"
