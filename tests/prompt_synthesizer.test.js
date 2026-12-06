@@ -59,8 +59,8 @@ const synthesizer = new PromptSynthesizer();
 
   const res = synthesizer.synthesize(rawInput);
   assert.ok(res.optimizedPrompt.includes('Principal Software Architect'), 'Harus menyuntikkan persona Principal Software Architect');
-  assert.ok(res.optimizedPrompt.includes('Zero Placeholder'), 'Harus menyuntikkan batasan Zero Placeholder');
-  assert.ok(res.optimizedPrompt.includes('AI Slop UI'), 'Harus menyuntikkan pantangan AI Slop UI');
+  assert.ok(res.optimizedPrompt.includes('Reasoning-First'), 'Harus menyuntikkan batasan Reasoning-First');
+  assert.ok(!res.optimizedPrompt.includes('Implementasi Kode Nyata'), 'Tidak boleh meminta output kode produksi penuh');
   assert.ok(!res.optimizedPrompt.includes('MPU6050'), 'Tidak boleh memuat larangan sensor MPU6050');
   console.log('  ✔ softwareEngineering: Deteksi dan sintesis domain software_engineering sukses');
 }
