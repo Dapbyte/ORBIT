@@ -438,17 +438,19 @@ class GeminiDriver extends BaseDriver {
   }
 
   /**
-   * Menunggu respons dari Gemini dengan telemetri Long Thinking Silence (Argon)
+   * Menunggu respons dari Gemini secara dinamis berbasis tombol Stop & aktivitas DOM
    */
-  async waitForResponse(timeoutMs = 240000) {
+  async waitForResponse(timeoutOrOptions = {}) {
     const page = await this.getPage();
+    const { maxTimeoutMs, stallTimeoutMs } = this.resolveWaitConfig(timeoutOrOptions);
     const startTime = Date.now();
+    let lastActivityAt = startTime;
     let streamObserved = false;
     let lastLength = -1;
     let stableSince = Date.now();
     const stabilityThresholdMs = 3500;
 
-    while (Date.now() - startTime < timeoutMs) {
+    while (Date.now() - startTime < maxTimeoutMs) {
       await new Promise(r => setTimeout(r, 1000));
 
       // 1. Cek rate limit / toast error secara periodik
@@ -465,6 +467,18 @@ class GeminiDriver extends BaseDriver {
           if (el && el.offsetWidth > 0 && el.offsetHeight > 0) {
             hasStop = true;
             break;
+          }
+        }
+
+        if (!hasStop) {
+          const btns = Array.from(document.querySelectorAll('button, [role="button"]'));
+          for (const btn of btns) {
+            if (btn.offsetWidth <= 0 && btn.offsetHeight <= 0) continue;
+            const label = `${btn.getAttribute('aria-label') || ''} ${btn.getAttribute('title') || ''} ${btn.innerText || ''}`.toLowerCase();
+            if (/stop\s*response|stop\s*generating|hentikan\s*respons/.test(label)) {
+              hasStop = true;
+              break;
+            }
           }
         }
 
@@ -488,6 +502,7 @@ class GeminiDriver extends BaseDriver {
       // Jika tombol stop aktif, berarti model sedang berpikir (Long Thinking Silence) atau sedang streaming teks
       if (state.hasStopButton) {
         streamObserved = true;
+        lastActivityAt = Date.now();
         stableSince = Date.now();
         continue;
       }
@@ -497,6 +512,7 @@ class GeminiDriver extends BaseDriver {
       if (turnIncremented && state.lastResponseLength > 0) {
         if (state.lastResponseLength !== lastLength) {
           lastLength = state.lastResponseLength;
+          lastActivityAt = Date.now();
           stableSince = Date.now();
         } else {
           // Teks telah stabil tanpa perubahan selama rentang waktu stabilitas
@@ -512,9 +528,13 @@ class GeminiDriver extends BaseDriver {
           return { success: true, rateLimited: false, text };
         }
       }
+
+      if (!state.hasStopButton && Date.now() - lastActivityAt >= stallTimeoutMs) {
+        throw new Error(`[TIMEOUT] Google Gemini tidak menunjukkan aktivitas selama ${Math.round(stallTimeoutMs / 1000)} detik.`);
+      }
     }
 
-    throw new Error(`[TIMEOUT] Google Gemini tidak menyelesaikan respons dalam batas waktu ${timeoutMs / 1000} detik.`);
+    throw new Error(`[TIMEOUT] Google Gemini tidak menyelesaikan respons dalam batas waktu maksimum ${Math.round(maxTimeoutMs / 1000)} detik.`);
   }
 
   /**
