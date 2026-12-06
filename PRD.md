@@ -304,7 +304,7 @@ Arsitektur kontrak prompt dipisahkan secara tegas menjadi dua rezim untuk menceg
   2. Indikator streaming (`[data-is-streaming="true"]`, `.loading`, `.thinking`) berhenti, **DAN**
   3. Teks pesan stabil (tidak mengalami perubahan panjang) selama minimal 2 kali interval berturut-turut (2.000 ms).
 * **Truncated Response:** Jika terdeteksi tombol "Continue generating" / "Lanjutkan", driver secara otomatis mengklik tombol tersebut hingga jawaban lengkap.
-* **Thinking Mode Timeout Allocation:** Model yang menggunakan mode penalaran mendalam (Qwen dengan *Berpikir* dan ChatGPT dengan *Thinking Mode*) dialokasikan batas waktu generasi hingga 420.000 ms (7 menit), mencegah *false timeout* pada penulisan dokumen teknis berskala besar (>30.000 karakter). Model non-thinking dialokasikan 180.000 ms (3 menit).
+* **Dynamic Activity-Based Timeout & Stop-Response Guard:** Seluruh driver (`claude`, `chatgpt`, `qwen`, `gemini`) menunggu secara dinamis selama tombol `"Stop response"` / `"Stop"` / `"Hentikan"` masih aktif di area input chat atau teks masih bertambah (`lastActivityAt`), dengan batas pengaman maksimum 1.800.000 ms (30 menit) dan *stall timeout* 180.000 ms saat tidak ada tombol Stop maupun progres teks. Driver dilarang mengembalikan teks parsial sebagai `success: true` saat batas waktu tercapai.
 
 ### FR-11: Untrusted Output Tagging & XML Escaping
 * Seluruh teks balasan dibungkus dalam tag:
